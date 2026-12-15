@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-15
+
+### Security
+
+- **core**: read-only runs request the `spreadsheets.readonly` scope; the full `spreadsheets` scope is requested only when `SKIPPER_MODE=sync` (and always by `SheetsWriter`). A Viewer share is enough for read-only mode (#12).
+
+### Added
+
+- **core**: `SKIPPER_ACCESS_TOKEN` — a pre-issued OAuth access token (e.g. from GitHub OIDC + Workload Identity Federation) replaces the service-account key, so CI needs no stored credential. See the README (#16).
+
 ## [1.4.1] - 2026-12-15
 
 ### Fixed
