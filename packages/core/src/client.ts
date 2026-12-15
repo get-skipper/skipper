@@ -95,15 +95,18 @@ export class SheetsClient {
         const raw = String(row[disabledUntilIdx]).trim();
         if (raw) {
           if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
-            throw new Error(
-              `[skipper] Row ${i + 1} in "${sheetName}": date "${raw}" in "${disabledUntilCol}" must be in YYYY-MM-DD format (e.g. "2026-04-01")`,
+            // Always printed (not gated by SKIPPER_DEBUG): a skipped row changes which tests run.
+            console.warn(
+              `[skipper] Row ${i + 1} in "${sheetName}": date "${raw}" in "${disabledUntilCol}" must be in YYYY-MM-DD format ` +
+                `(e.g. "2026-04-01") — the test "${testId}" is not quarantined.`,
             );
+          } else {
+            const [year, month, day] = raw.split('-').map(Number);
+            // Parse as midnight UTC of the next day: "disabled until 2026-04-01" keeps
+            // the test disabled through the entire calendar day in UTC and re-enables
+            // at 2026-04-02T00:00:00Z, regardless of the runner's local timezone.
+            disabledUntil = new Date(Date.UTC(year, month - 1, day + 1));
           }
-          const [year, month, day] = raw.split('-').map(Number);
-          // Parse as midnight UTC of the next day: "disabled until 2026-04-01" keeps
-          // the test disabled through the entire calendar day in UTC and re-enables
-          // at 2026-04-02T00:00:00Z, regardless of the runner's local timezone.
-          disabledUntil = new Date(Date.UTC(year, month - 1, day + 1));
         }
       }
 
