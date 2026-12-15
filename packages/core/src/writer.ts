@@ -9,7 +9,7 @@ export class SheetsWriter {
 
   constructor(config: SkipperConfig) {
     this.config = config;
-    this.client = new SheetsClient(config);
+    this.client = new SheetsClient(config, true);
   }
 
   /**

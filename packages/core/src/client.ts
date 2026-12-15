@@ -52,7 +52,14 @@ export interface FetchAllResult {
 export class SheetsClient {
   private readonly config: SkipperConfig;
 
-  constructor(config: SkipperConfig) {
+  /**
+   * @param writable request the full read/write Sheets scope. Defaults to
+   * `SKIPPER_MODE === 'sync'`; read-only runs only need a Viewer share and a readonly token.
+   */
+  constructor(
+    config: SkipperConfig,
+    private readonly writable: boolean = process.env.SKIPPER_MODE === 'sync',
+  ) {
     this.config = config;
   }
 
@@ -140,7 +147,11 @@ export class SheetsClient {
     const auth = new JWT({
       email: creds.client_email,
       key: creds.private_key,
-      scopes: ['https://www.googleapis.com/auth/spreadsheets'],
+      scopes: [
+        this.writable
+          ? 'https://www.googleapis.com/auth/spreadsheets'
+          : 'https://www.googleapis.com/auth/spreadsheets.readonly',
+      ],
     });
     const sheets = google.sheets({ version: 'v4', auth });
 
