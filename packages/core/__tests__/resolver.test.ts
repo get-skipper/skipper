@@ -12,6 +12,8 @@ let mockWriteFileSync: jest.Mock;
 const FUTURE_ISO = new Date(Date.now() + 86_400_000).toISOString(); // tomorrow
 const PAST_ISO = new Date(Date.now() - 86_400_000).toISOString();   // yesterday
 
+const CACHE_KEY = JSON.stringify(['sheet-id', null, []]);
+
 const baseConfig = {
   spreadsheetId: 'sheet-id',
   credentials: {
@@ -183,6 +185,7 @@ describe('SkipperResolver', () => {
       const [, written] = mockWriteFileSync.mock.calls[0];
       const data = JSON.parse(written);
       expect(typeof data.timestamp).toBe('number');
+      expect(data.key).toBe(CACHE_KEY);
       expect(data.entries).toBeDefined();
     });
 
@@ -190,6 +193,7 @@ describe('SkipperResolver', () => {
       process.env.SKIPPER_CACHE_TTL = '300';
       mockFetchAll.mockRejectedValue(new Error('network error'));
       const cacheData = {
+        key: CACHE_KEY,
         timestamp: Date.now(),
         entries: { 'tests/a.spec.ts > login': FUTURE_ISO },
       };
@@ -204,6 +208,7 @@ describe('SkipperResolver', () => {
       process.env.SKIPPER_CACHE_TTL = '0';
       mockFetchAll.mockRejectedValue(new Error('network error'));
       const cacheData = {
+        key: CACHE_KEY,
         timestamp: Date.now() - 10_000, // 10 seconds ago — beyond TTL=0
         entries: { 'tests/a.spec.ts > login': FUTURE_ISO },
       };
@@ -214,6 +219,33 @@ describe('SkipperResolver', () => {
       await resolver.initialize();
       // fail-open → all tests enabled
       expect(resolver.isTestEnabled('tests/a.spec.ts > login')).toBe(true);
+    });
+
+    it('ignores a cache written for another sheet / reference sheets', async () => {
+      mockFetchAll.mockRejectedValue(new Error('network error'));
+      const entries = { 'tests/a.spec.ts > login': FUTURE_ISO };
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      for (const other of [
+        { ...baseConfig, sheetName: 'B' },
+        { ...baseConfig, spreadsheetId: 'other-id' },
+        { ...baseConfig, referenceSheets: ['shared'] },
+      ]) {
+        mockReadFileSync.mockReturnValue(JSON.stringify({ key: CACHE_KEY, timestamp: Date.now(), entries }));
+        const resolver = new SkipperResolver(other);
+        await expect(resolver.initialize()).resolves.toBe('fail-open');
+      }
+      warn.mockRestore();
+    });
+
+    it('treats an old cache file without a key as a miss', async () => {
+      mockFetchAll.mockRejectedValue(new Error('network error'));
+      mockReadFileSync.mockReturnValue(
+        JSON.stringify({ timestamp: Date.now(), entries: { 'tests/a.spec.ts > login': FUTURE_ISO } }),
+      );
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const resolver = new SkipperResolver(baseConfig);
+      await expect(resolver.initialize()).resolves.toBe('fail-open');
+      warn.mockRestore();
     });
   });
 
@@ -241,7 +273,7 @@ describe('SkipperResolver', () => {
 
     it("returns 'cache' and always warns when falling back to the disk cache", async () => {
       mockFetchAll.mockRejectedValue(new Error('invalid_grant'));
-      mockReadFileSync.mockReturnValue(JSON.stringify({ timestamp: Date.now(), entries: {} }));
+      mockReadFileSync.mockReturnValue(JSON.stringify({ key: CACHE_KEY, timestamp: Date.now(), entries: {} }));
 
       const resolver = new SkipperResolver(baseConfig);
       await expect(resolver.initialize()).resolves.toBe('cache');
@@ -284,6 +316,7 @@ describe('SkipperResolver', () => {
       process.env.SKIPPER_FAIL_OPEN = 'false';
       mockFetchAll.mockRejectedValue(new Error('network error'));
       const cacheData = {
+        key: CACHE_KEY,
         timestamp: Date.now(),
         entries: { 'tests/a.spec.ts > login': FUTURE_ISO },
       };

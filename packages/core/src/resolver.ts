@@ -7,24 +7,35 @@ import type { SkipperConfig, SkipperLoadSource, SkipperMode } from './types';
 const DISK_CACHE_FILE = path.join(process.cwd(), '.skipper-cache.json');
 
 interface DiskCacheData {
+  /** Identifies the configuration that produced the entries; see cacheKey(). */
+  key?: string;
   timestamp: number;
   entries: Record<string, string | null>;
 }
 
-function readDiskCache(ttlSeconds: number): Record<string, string | null> | null {
+function cacheKey(config: SkipperConfig): string {
+  return JSON.stringify([
+    config.spreadsheetId,
+    config.sheetName ?? null,
+    config.referenceSheets ?? [],
+  ]);
+}
+
+function readDiskCache(ttlSeconds: number, key: string): Record<string, string | null> | null {
   try {
     const raw = fs.readFileSync(DISK_CACHE_FILE, 'utf8');
     const data = JSON.parse(raw) as DiskCacheData;
-    if ((Date.now() - data.timestamp) / 1000 <= ttlSeconds) return data.entries;
+    // Files without a key (older versions) or with another key are a miss.
+    if (data.key === key && (Date.now() - data.timestamp) / 1000 <= ttlSeconds) return data.entries;
   } catch {
     // file missing or invalid — no cache available
   }
   return null;
 }
 
-function writeDiskCache(entries: Record<string, string | null>): void {
+function writeDiskCache(entries: Record<string, string | null>, key: string): void {
   try {
-    fs.writeFileSync(DISK_CACHE_FILE, JSON.stringify({ timestamp: Date.now(), entries }));
+    fs.writeFileSync(DISK_CACHE_FILE, JSON.stringify({ key, timestamp: Date.now(), entries }));
   } catch {
     // non-fatal — cache write failure is ignored
   }
@@ -82,11 +93,11 @@ export class SkipperResolver {
           e.disabledUntil ? e.disabledUntil.toISOString() : null,
         ]),
       );
-      writeDiskCache(entries);
+      writeDiskCache(entries, cacheKey(this.config));
       this.source = 'api';
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
-      const cached = readDiskCache(ttl);
+      const cached = readDiskCache(ttl, cacheKey(this.config));
       if (cached !== null) {
         console.warn(
           `[skipper] Could not load the spreadsheet (${reason}) — using cached skip list (SKIPPER_CACHE_TTL).`,
