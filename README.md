@@ -14,6 +14,7 @@ Skipper integrates with your existing test suite via a minimal config. Each test
 | [`@get-skipper/cypress`](packages/cypress/README.md) | Cypress |
 | [`@get-skipper/nightwatch`](packages/nightwatch/README.md) | Nightwatch.js |
 | [`@get-skipper/mocha`](packages/mocha/README.md) | Mocha |
+| [`@get-skipper/node-test`](packages/node-test/README.md) | Node.js test runner (`node:test`) |
 
 ## How It Works
 

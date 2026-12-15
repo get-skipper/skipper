@@ -1,0 +1,46 @@
+{
+  "name": "@get-skipper/node-test",
+  "version": "1.5.0",
+  "description": "Skipper plugin for the Node.js test runner (node:test) — enable/disable tests from a Google Spreadsheet",
+  "keywords": [
+    "skipper",
+    "node:test",
+    "testing",
+    "google-sheets",
+    "test-gating"
+  ],
+  "license": "MIT",
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "skipper-node-test": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "jest --config ../../jest.config.js --testPathPatterns=packages/node-test/"
+  },
+  "dependencies": {
+    "@get-skipper/core": "workspace:*"
+  },
+  "engines": {
+    "node": ">=20.16"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
