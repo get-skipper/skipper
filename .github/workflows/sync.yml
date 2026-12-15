@@ -9,9 +9,11 @@ jobs:
   sync:
     name: Test (read-only) + Sync Spreadsheet
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation (no stored key)
     env:
       SKIPPER_SPREADSHEET_ID: ${{ secrets.SKIPPER_SPREADSHEET_ID }}
-      GOOGLE_CREDS_B64: ${{ secrets.GOOGLE_CREDS_B64 }}
     steps:
       - uses: actions/checkout@v4
 
@@ -30,11 +32,31 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Authenticate to Google Cloud (read-only token)
+        id: auth_ro
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/359008992032/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: skipper-bot@skipper-490217.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/spreadsheets.readonly
+
       - name: Test (read-only mode)
         # Runs the full test suite with spreadsheet-based gating:
         # tests marked as disabled in the spreadsheet are skipped,
         # all others must pass. No writes to the spreadsheet.
         run: pnpm test
+        env:
+          SKIPPER_ACCESS_TOKEN: ${{ steps.auth_ro.outputs.access_token }}
+
+      - name: Authenticate to Google Cloud (read/write token)
+        id: auth_rw
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/359008992032/locations/global/workloadIdentityPools/github/providers/github-actions
+          service_account: skipper-bot@skipper-490217.iam.gserviceaccount.com
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/spreadsheets
 
       - name: Sync spreadsheet (sync mode)
         # Re-runs the suite and reconciles the spreadsheet:
@@ -43,3 +65,4 @@ jobs:
         run: pnpm test
         env:
           SKIPPER_MODE: sync
+          SKIPPER_ACCESS_TOKEN: ${{ steps.auth_rw.outputs.access_token }}
