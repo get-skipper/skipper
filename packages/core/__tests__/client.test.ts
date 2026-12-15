@@ -350,8 +350,13 @@ describe('SheetsClient scopes', () => {
   const scopesUsed = () =>
     (jest.requireMock('google-auth-library').JWT as jest.Mock).mock.calls[0][0].scopes;
 
-  afterEach(() => {
+  const savedMode = process.env.SKIPPER_MODE;
+  beforeEach(() => {
     delete process.env.SKIPPER_MODE;
+  });
+  afterEach(() => {
+    if (savedMode === undefined) delete process.env.SKIPPER_MODE;
+    else process.env.SKIPPER_MODE = savedMode;
   });
 
   it('requests the readonly scope by default', async () => {
