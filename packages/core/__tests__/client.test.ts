@@ -47,6 +47,7 @@ beforeEach(() => {
 
   jest.mock('google-auth-library', () => ({
     JWT: jest.fn().mockImplementation(() => ({})),
+    OAuth2Client: jest.fn().mockImplementation(() => ({ setCredentials: jest.fn() })),
   }));
 
   // Load SheetsClient AFTER registering mocks so googleapis is intercepted
@@ -373,5 +374,26 @@ describe('SheetsClient scopes', () => {
   it('requests the full scope when writable is forced', async () => {
     await new SheetsClientCtor(inlineConfig, true).fetchAll();
     expect(scopesUsed()).toEqual([RW]);
+  });
+});
+
+describe('SheetsClient with SKIPPER_ACCESS_TOKEN', () => {
+  afterEach(() => {
+    delete process.env.SKIPPER_ACCESS_TOKEN;
+  });
+
+  it('authenticates with the token and needs no service-account key', async () => {
+    process.env.SKIPPER_ACCESS_TOKEN = 'tok';
+    const lib = jest.requireMock('google-auth-library');
+    const client = new SheetsClientCtor({
+      ...inlineConfig,
+      credentials: { credentialsBase64: '' },
+    });
+    await client.fetchAll();
+    expect(lib.JWT).not.toHaveBeenCalled();
+    expect(lib.OAuth2Client).toHaveBeenCalledTimes(1);
+    expect(lib.OAuth2Client.mock.results[0].value.setCredentials).toHaveBeenCalledWith({
+      access_token: 'tok',
+    });
   });
 });

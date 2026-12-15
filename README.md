@@ -124,6 +124,33 @@ For local development, keep the JSON file and reference it via `credentialsFile`
 credentials: { credentialsFile: './service-account.json' }
 ```
 
+#### Keyless alternative: Workload Identity Federation (GitHub Actions)
+
+A JSON key is fine for small setups, but it is a long-lived credential. In GitHub Actions you can avoid
+storing one: set up [Workload Identity Federation](https://github.com/google-github-actions/auth#preferred-direct-workload-identity-federation)
+for your repository, let the service account be impersonated, and hand Skipper a short-lived token through
+`SKIPPER_ACCESS_TOKEN`. When it is set, Skipper uses it and ignores `credentials`.
+
+```yaml
+permissions:
+  contents: read
+  id-token: write
+steps:
+  - id: auth
+    uses: google-github-actions/auth@v2
+    with:
+      workload_identity_provider: projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>
+      service_account: <name>@<project>.iam.gserviceaccount.com
+      token_format: access_token
+      # read-only runs only need the readonly scope; use .../auth/spreadsheets for SKIPPER_MODE=sync
+      access_token_scopes: https://www.googleapis.com/auth/spreadsheets.readonly
+  - run: pnpm test
+    env:
+      SKIPPER_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+```
+
+The token lasts one hour, so it covers a normal test run.
+
 ### 5. Populate the Spreadsheet for the First Time
 
 Run your test suite in sync mode once to auto-populate all test rows:
@@ -142,6 +169,7 @@ All tests will be added to the spreadsheet with an empty `disabledUntil` (enable
 | `SKIPPER_FAIL_OPEN` | `true` | When `true`, runs all tests if the API is unreachable and no valid cache exists. Set to `false` to crash instead. The fallback always prints a warning, even without `SKIPPER_DEBUG` |
 | `SKIPPER_CACHE_TTL` | `300` | Seconds a local `.skipper-cache.json` is considered valid. Skipper writes this file after each successful fetch and reads it as a fallback on API failure |
 | `SKIPPER_SYNC_ALLOW_DELETE` | `false` | When `false`, orphaned rows (tests removed from the suite) are only warned about. Set to `true` to delete them |
+| `SKIPPER_ACCESS_TOKEN` | — | A pre-issued OAuth access token (e.g. from Workload Identity Federation). When set, it replaces the service-account `credentials` |
 | `SKIPPER_DEBUG` | — | Set to any truthy value to enable verbose logging (cache / fail-open fallback warnings are printed regardless) |
 
 ## Modes

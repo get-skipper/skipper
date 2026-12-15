@@ -141,18 +141,27 @@ export class SheetsClient {
   async fetchAll(): Promise<FetchAllResult> {
     // Dynamic imports — only executed when actually fetching from the spreadsheet.
     const { google } = await import('googleapis');
-    const { JWT } = await import('google-auth-library');
+    const { JWT, OAuth2Client } = await import('google-auth-library');
 
-    const creds = resolveCredentials(this.config);
-    const auth = new JWT({
-      email: creds.client_email,
-      key: creds.private_key,
-      scopes: [
-        this.writable
-          ? 'https://www.googleapis.com/auth/spreadsheets'
-          : 'https://www.googleapis.com/auth/spreadsheets.readonly',
-      ],
-    });
+    // A pre-issued token (e.g. from GitHub OIDC + Workload Identity Federation) replaces
+    // the service-account key entirely; its scope is whatever the token was issued with.
+    const accessToken = process.env.SKIPPER_ACCESS_TOKEN;
+    let auth;
+    if (accessToken) {
+      auth = new OAuth2Client();
+      auth.setCredentials({ access_token: accessToken });
+    } else {
+      const creds = resolveCredentials(this.config);
+      auth = new JWT({
+        email: creds.client_email,
+        key: creds.private_key,
+        scopes: [
+          this.writable
+            ? 'https://www.googleapis.com/auth/spreadsheets'
+            : 'https://www.googleapis.com/auth/spreadsheets.readonly',
+        ],
+      });
+    }
     const sheets = google.sheets({ version: 'v4', auth });
 
     const spreadsheetId = this.config.spreadsheetId;
