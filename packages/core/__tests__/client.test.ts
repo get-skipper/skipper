@@ -112,7 +112,9 @@ describe('SheetsClient.fetchAll()', () => {
       ]),
     );
     const client = new SheetsClientCtor(inlineConfig);
-    const { entries: [entry] } = await client.fetchAll();
+    const {
+      entries: [entry],
+    } = await client.fetchAll();
     expect(entry.disabledUntil).toBeNull();
   });
 
@@ -146,7 +148,9 @@ describe('SheetsClient.fetchAll()', () => {
       ]),
     );
     const client = new SheetsClientCtor(inlineConfig);
-    const { entries: [entry] } = await client.fetchAll();
+    const {
+      entries: [entry],
+    } = await client.fetchAll();
     // "disabled until 2026-04-01" → re-enables at 2026-04-02T00:00:00Z
     expect(entry.disabledUntil).toEqual(new Date('2026-04-02T00:00:00.000Z'));
   });
@@ -174,7 +178,9 @@ describe('SheetsClient.fetchAll()', () => {
       testIdColumn: 'test_name',
       disabledUntilColumn: 'skip_until',
     });
-    const { entries: [entry] } = await client.fetchAll();
+    const {
+      entries: [entry],
+    } = await client.fetchAll();
     expect(entry.testId).toBe('tests/a.spec.ts > test');
     // "2099-01-01" → next-day midnight UTC = 2099-01-02T00:00:00Z
     expect(entry.disabledUntil).toEqual(new Date(Date.UTC(2099, 0, 2)));
@@ -197,14 +203,22 @@ describe('SheetsClient.fetchAll()', () => {
   it('resolves credentials from a base64-encoded string', async () => {
     mockValuesGet.mockResolvedValue(makeRows([]));
     const creds = Buffer.from(JSON.stringify(inlineConfig.credentials)).toString('base64');
-    const client = new SheetsClientCtor({ spreadsheetId: 'sid', credentials: { credentialsBase64: creds } });
+    const client = new SheetsClientCtor({
+      spreadsheetId: 'sid',
+      credentials: { credentialsBase64: creds },
+    });
     const { entries } = await client.fetchAll();
     expect(entries).toEqual([]);
   });
 
   it('always fetches spreadsheet metadata to resolve sheet name and ID', async () => {
     mockSpreadsheetGet.mockResolvedValue(makeMetaResponse('Foglio1', 7));
-    mockValuesGet.mockResolvedValue(makeRows([['testId', 'disabledUntil'], ['tests/a.spec.ts > test', '']]));
+    mockValuesGet.mockResolvedValue(
+      makeRows([
+        ['testId', 'disabledUntil'],
+        ['tests/a.spec.ts > test', ''],
+      ]),
+    );
     const client = new SheetsClientCtor(inlineConfig);
     await client.fetchAll();
 
@@ -225,7 +239,10 @@ describe('SheetsClient.fetchAll()', () => {
 
     expect(primary.sheetName).toBe('MyCustomSheet');
     expect(primary.sheetId).toBe(3);
-    expect(mockValuesGet).toHaveBeenCalledWith({ spreadsheetId: 'sheet-id', range: 'MyCustomSheet' });
+    expect(mockValuesGet).toHaveBeenCalledWith({
+      spreadsheetId: 'sheet-id',
+      range: 'MyCustomSheet',
+    });
   });
 
   it('throws when the configured sheetName is not found in metadata', async () => {
@@ -245,21 +262,29 @@ describe('SheetsClient.fetchAll()', () => {
         },
       });
       mockValuesGet
-        .mockResolvedValueOnce(makeRows([
-          ['testId', 'disabledUntil'],
-          ['tests/a.spec.ts > test', ''],
-        ]))
-        .mockResolvedValueOnce(makeRows([
-          ['testId', 'disabledUntil'],
-          ['tests/b.spec.ts > test', '2099-01-01'],
-        ]));
+        .mockResolvedValueOnce(
+          makeRows([
+            ['testId', 'disabledUntil'],
+            ['tests/a.spec.ts > test', ''],
+          ]),
+        )
+        .mockResolvedValueOnce(
+          makeRows([
+            ['testId', 'disabledUntil'],
+            ['tests/b.spec.ts > test', '2099-01-01'],
+          ]),
+        );
 
-      const client = new SheetsClientCtor({ ...inlineConfig, sheetName: 'Main', referenceSheets: ['Shared'] });
+      const client = new SheetsClientCtor({
+        ...inlineConfig,
+        sheetName: 'Main',
+        referenceSheets: ['Shared'],
+      });
       const { entries } = await client.fetchAll();
 
       expect(entries).toHaveLength(2);
-      expect(entries.map(e => e.testId)).toContain('tests/a.spec.ts > test');
-      expect(entries.map(e => e.testId)).toContain('tests/b.spec.ts > test');
+      expect(entries.map((e) => e.testId)).toContain('tests/a.spec.ts > test');
+      expect(entries.map((e) => e.testId)).toContain('tests/b.spec.ts > test');
     });
 
     it('uses the most restrictive disabledUntil when the same test appears in multiple sheets', async () => {
@@ -276,10 +301,24 @@ describe('SheetsClient.fetchAll()', () => {
         },
       });
       mockValuesGet
-        .mockResolvedValueOnce(makeRows([['testId', 'disabledUntil'], [testId, earlierDate]]))
-        .mockResolvedValueOnce(makeRows([['testId', 'disabledUntil'], [testId, laterDate]]));
+        .mockResolvedValueOnce(
+          makeRows([
+            ['testId', 'disabledUntil'],
+            [testId, earlierDate],
+          ]),
+        )
+        .mockResolvedValueOnce(
+          makeRows([
+            ['testId', 'disabledUntil'],
+            [testId, laterDate],
+          ]),
+        );
 
-      const client = new SheetsClientCtor({ ...inlineConfig, sheetName: 'Main', referenceSheets: ['Ref'] });
+      const client = new SheetsClientCtor({
+        ...inlineConfig,
+        sheetName: 'Main',
+        referenceSheets: ['Ref'],
+      });
       const { entries } = await client.fetchAll();
 
       expect(entries).toHaveLength(1);
@@ -294,9 +333,40 @@ describe('SheetsClient.fetchAll()', () => {
       });
       mockValuesGet.mockResolvedValue(makeRows([['testId', 'disabledUntil']]));
 
-      const client = new SheetsClientCtor({ ...inlineConfig, sheetName: 'Main', referenceSheets: ['NonExistent'] });
+      const client = new SheetsClientCtor({
+        ...inlineConfig,
+        sheetName: 'Main',
+        referenceSheets: ['NonExistent'],
+      });
       // Should not throw; NonExistent is silently skipped with a warning
       await expect(client.fetchAll()).resolves.toBeDefined();
     });
+  });
+});
+
+describe('SheetsClient scopes', () => {
+  const RO = 'https://www.googleapis.com/auth/spreadsheets.readonly';
+  const RW = 'https://www.googleapis.com/auth/spreadsheets';
+  const scopesUsed = () =>
+    (jest.requireMock('google-auth-library').JWT as jest.Mock).mock.calls[0][0].scopes;
+
+  afterEach(() => {
+    delete process.env.SKIPPER_MODE;
+  });
+
+  it('requests the readonly scope by default', async () => {
+    await new SheetsClientCtor(inlineConfig).fetchAll();
+    expect(scopesUsed()).toEqual([RO]);
+  });
+
+  it('requests the full scope when SKIPPER_MODE=sync', async () => {
+    process.env.SKIPPER_MODE = 'sync';
+    await new SheetsClientCtor(inlineConfig).fetchAll();
+    expect(scopesUsed()).toEqual([RW]);
+  });
+
+  it('requests the full scope when writable is forced', async () => {
+    await new SheetsClientCtor(inlineConfig, true).fetchAll();
+    expect(scopesUsed()).toEqual([RW]);
   });
 });
