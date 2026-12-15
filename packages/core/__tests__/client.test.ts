@@ -28,7 +28,15 @@ let SheetsClientCtor: typeof import('../src/client').SheetsClient;
 let mockSpreadsheetGet: jest.Mock;
 let mockValuesGet: jest.Mock;
 
+const savedToken = process.env.SKIPPER_ACCESS_TOKEN;
+afterAll(() => {
+  if (savedToken === undefined) delete process.env.SKIPPER_ACCESS_TOKEN;
+  else process.env.SKIPPER_ACCESS_TOKEN = savedToken;
+});
+
 beforeEach(() => {
+  // CI exports a real token for the gated test run; unit tests must not pick it up.
+  delete process.env.SKIPPER_ACCESS_TOKEN;
   jest.resetModules();
 
   mockSpreadsheetGet = jest.fn().mockResolvedValue(makeMetaResponse());
