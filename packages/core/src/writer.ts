@@ -21,55 +21,25 @@ export class SheetsWriter {
    * Rows are matched by normalized testId (case-insensitive, whitespace-collapsed).
    * The header row (row 1) is never modified.
    *
-   * A single fetchAll() call is made to retrieve sheet metadata, existing entries,
-   * and raw rows — no redundant API calls.
+   * The sheet is read once to decide whether anything must change and read again
+   * immediately before writing, so the row indexes and appended ids are computed from
+   * fresh data. Run sync from a single job: this narrows the race, it does not remove it.
    */
   async sync(discoveredIds: string[]): Promise<void> {
-    // One fetchAll() resolves the sheet name from metadata, fetches existing
-    // entries, and returns raw rows and the authenticated Sheets client —
-    // all in two API calls (metadata + values). No second auth/fetch needed.
-    const { primary, entries: existingEntries, sheets } = await this.client.fetchAll();
-    const { sheetName, sheetId, rawRows, header } = primary;
+    // First pass: decide whether there is anything to do at all.
+    if ((await this.plan(discoveredIds, true)).upToDate) return;
 
-    const testIdCol = this.config.testIdColumn ?? 'testId';
-    const disabledUntilCol = this.config.disabledUntilColumn ?? 'disabledUntil';
-
-    const normalizedDiscovered = new Set(discoveredIds.map(normalizeTestId));
-    const normalizedExisting = new Map<string, TestEntry>(
-      existingEntries.map((e) => [normalizeTestId(e.testId), e]),
-    );
-
-    const toAdd = discoveredIds.filter((id) => !normalizedExisting.has(normalizeTestId(id)));
-    const orphanedNormalized = new Set(
-      [...normalizedExisting.keys()].filter((nid) => !normalizedDiscovered.has(nid)),
-    );
-    const allowDelete = process.env.SKIPPER_SYNC_ALLOW_DELETE === 'true';
-    const toRemoveNormalized = allowDelete ? orphanedNormalized : new Set<string>();
-
-    if (orphanedNormalized.size > 0 && !allowDelete) {
-      warn(
-        `[skipper] ${orphanedNormalized.size} orphaned test(s) found in spreadsheet but not in suite — ` +
-          'set SKIPPER_SYNC_ALLOW_DELETE=true to remove them.',
-      );
-    }
-
-    if (toAdd.length === 0 && toRemoveNormalized.size === 0) {
-      log('[skipper] Spreadsheet is already up to date.');
-      return;
-    }
+    // Another job (matrix shard, parallel workflow) may have changed the sheet since that
+    // read. Re-read right before writing and recompute the row indexes and the ids to
+    // append from the fresh data, so a concurrent insert cannot shift the rows we delete
+    // or make us append a duplicate. Only a few ms of race remain: run sync from a single job.
+    const { sheets, sheetName, sheetId, header, toAdd, rowIndicesToDelete, upToDate } =
+      await this.plan(discoveredIds, false);
+    if (upToDate) return;
 
     const spreadsheetId = this.config.spreadsheetId;
-
-    const testIdIdx = header.indexOf(testIdCol);
-
-    // Identify 0-based row indices (within rawRows) to delete, skipping header at 0.
-    const rowIndicesToDelete: number[] = [];
-    for (let i = 1; i < rawRows.length; i++) {
-      const id = rawRows[i][testIdIdx] ? String(rawRows[i][testIdIdx]).trim() : '';
-      if (id && toRemoveNormalized.has(normalizeTestId(id))) {
-        rowIndicesToDelete.push(i);
-      }
-    }
+    const testIdIdx = header.indexOf(this.config.testIdColumn ?? 'testId');
+    const disabledUntilCol = this.config.disabledUntilColumn ?? 'disabledUntil';
 
     // Deletions must be sorted descending to avoid index shifting.
     const deleteRequests = rowIndicesToDelete
@@ -109,5 +79,50 @@ export class SheetsWriter {
       });
       log(`[skipper] Added ${toAdd.length} new test(s) to spreadsheet.`);
     }
+  }
+
+  /** Reads the sheet and works out what must be appended and which rows deleted. */
+  private async plan(discoveredIds: string[], announce: boolean) {
+    // One fetchAll() resolves the sheet name from metadata, fetches existing
+    // entries, and returns raw rows and the authenticated Sheets client.
+    const { primary, entries: existingEntries, sheets } = await this.client.fetchAll();
+    const { sheetName, sheetId, rawRows, header } = primary;
+
+    const testIdCol = this.config.testIdColumn ?? 'testId';
+
+    const normalizedDiscovered = new Set(discoveredIds.map(normalizeTestId));
+    const normalizedExisting = new Map<string, TestEntry>(
+      existingEntries.map((e) => [normalizeTestId(e.testId), e]),
+    );
+
+    const toAdd = discoveredIds.filter((id) => !normalizedExisting.has(normalizeTestId(id)));
+    const orphanedNormalized = new Set(
+      [...normalizedExisting.keys()].filter((nid) => !normalizedDiscovered.has(nid)),
+    );
+    const allowDelete = process.env.SKIPPER_SYNC_ALLOW_DELETE === 'true';
+    const toRemoveNormalized = allowDelete ? orphanedNormalized : new Set<string>();
+
+    if (announce && orphanedNormalized.size > 0 && !allowDelete) {
+      warn(
+        `[skipper] ${orphanedNormalized.size} orphaned test(s) found in spreadsheet but not in suite — ` +
+          'set SKIPPER_SYNC_ALLOW_DELETE=true to remove them.',
+      );
+    }
+
+    const upToDate = toAdd.length === 0 && toRemoveNormalized.size === 0;
+    if (announce && upToDate) log('[skipper] Spreadsheet is already up to date.');
+
+    const testIdIdx = header.indexOf(testIdCol);
+
+    // 0-based row indices (within rawRows) to delete, skipping header at 0.
+    const rowIndicesToDelete: number[] = [];
+    for (let i = 1; i < rawRows.length; i++) {
+      const id = rawRows[i][testIdIdx] ? String(rawRows[i][testIdIdx]).trim() : '';
+      if (id && toRemoveNormalized.has(normalizeTestId(id))) {
+        rowIndicesToDelete.push(i);
+      }
+    }
+
+    return { sheets, sheetName, sheetId, header, toAdd, rowIndicesToDelete, upToDate };
   }
 }

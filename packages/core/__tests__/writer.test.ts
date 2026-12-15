@@ -172,14 +172,59 @@ describe('SheetsWriter.sync()', () => {
     expect(startIndices[0]).toBeGreaterThan(startIndices[1]);
   });
 
-  it('calls fetchAll exactly once per sync() call (no redundant API calls)', async () => {
+  it('reads once when up to date and re-reads once right before writing', async () => {
     const sheetsApi = makeSheetsApi();
     mockFetchAll.mockResolvedValue(makeFetchAllResult({ rows: [['testId']] }, sheetsApi));
+    await new SheetsWriter(baseConfig).sync(['tests/new.spec.ts > test']);
+    expect(mockFetchAll).toHaveBeenCalledTimes(2);
 
-    const writer = new SheetsWriter(baseConfig);
-    await writer.sync(['tests/new.spec.ts > test']);
-
+    mockFetchAll.mockClear();
+    const id = 'tests/a.spec.ts > a';
+    mockFetchAll.mockResolvedValue(makeFetchAllResult({
+      rows: [['testId'], [id]],
+      entries: [{ testId: id, disabledUntil: null }],
+    }, sheetsApi));
+    await new SheetsWriter(baseConfig).sync([id]);
     expect(mockFetchAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not append an id another job added between the read and the write', async () => {
+    const sheetsApi = makeSheetsApi();
+    const id = 'tests/new.spec.ts > test';
+    mockFetchAll
+      .mockResolvedValueOnce(makeFetchAllResult({ rows: [['testId']] }, sheetsApi))
+      .mockResolvedValueOnce(makeFetchAllResult({
+        rows: [['testId'], [id]],
+        entries: [{ testId: id, disabledUntil: null }],
+      }, sheetsApi));
+
+    await new SheetsWriter(baseConfig).sync([id]);
+
+    expect(sheetsApi.mocks.mockAppend).not.toHaveBeenCalled();
+  });
+
+  it('deletes by the row index of the fresh read when a row was inserted above', async () => {
+    process.env.SKIPPER_SYNC_ALLOW_DELETE = 'true';
+    const sheetsApi = makeSheetsApi();
+    const keep = 'tests/keep.spec.ts > keep';
+    const gone = 'tests/gone.spec.ts > gone';
+    const e = (testId: string) => ({ testId, disabledUntil: null });
+    mockFetchAll
+      .mockResolvedValueOnce(makeFetchAllResult({
+        rows: [['testId'], [gone]],
+        entries: [e(gone)],
+      }, sheetsApi))
+      // another job inserted a row above `gone` in the meantime
+      .mockResolvedValueOnce(makeFetchAllResult({
+        rows: [['testId'], [keep], [gone]],
+        entries: [e(keep), e(gone)],
+      }, sheetsApi));
+
+    await new SheetsWriter(baseConfig).sync([keep]);
+
+    const range = sheetsApi.mocks.mockBatchUpdate.mock.calls[0][0].requestBody.requests[0]
+      .deleteDimension.range;
+    expect(range.startIndex).toBe(2);
   });
 
   describe('SKIPPER_SYNC_ALLOW_DELETE', () => {

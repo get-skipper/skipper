@@ -17,7 +17,7 @@ Skipper integrates with your existing test suite via a minimal config. Each test
 ## How It Works
 
 - **`read-only` mode** (default): Skipper reads the spreadsheet at the start of the test run and skips any test whose `disabledUntil` date is in the future.
-- **`sync` mode** (`SKIPPER_MODE=sync`): Same as read-only, plus after the run Skipper reconciles the spreadsheet — adding rows for new tests and, when `SKIPPER_SYNC_ALLOW_DELETE=true`, removing rows for tests no longer in the suite.
+- **`sync` mode** (`SKIPPER_MODE=sync`): Same as read-only, plus after the run Skipper reconciles the spreadsheet — adding rows for new tests and, when `SKIPPER_SYNC_ALLOW_DELETE=true`, removing rows for tests no longer in the suite. Run `sync` from a single job: parallel jobs (matrix shards) can still race on the sheet, although Skipper re-reads it right before writing.
 
 ## Spreadsheet Schema
 
