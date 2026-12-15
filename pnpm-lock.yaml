@@ -79,6 +79,15 @@ importers:
         specifier: '>=29.0.0'
         version: 30.3.0(@types/node@25.5.0)
 
+  packages/mocha:
+    dependencies:
+      '@get-skipper/core':
+        specifier: workspace:*
+        version: link:../core
+      mocha:
+        specifier: '>=9.2.0'
+        version: 10.8.2
+
   packages/nightwatch:
     dependencies:
       '@get-skipper/core':
