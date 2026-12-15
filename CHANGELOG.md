@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-15
+
+### Added
+
+- **mocha**: new `@get-skipper/mocha` adapter (#38).
+- **node-test**: new `@get-skipper/node-test` adapter for the Node.js test runner (#39).
+
 ## [1.5.0] - 2026-12-15
 
 ### Security
