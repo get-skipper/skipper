@@ -116,26 +116,26 @@ describe('SheetsClient.fetchAll()', () => {
     expect(entry.disabledUntil).toBeNull();
   });
 
-  it('throws for a date string that is not in YYYY-MM-DD format', async () => {
+  it('warns (always) and skips only the row with a malformed date, keeping valid quarantines', async () => {
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
     mockValuesGet.mockResolvedValue(
       makeRows([
         ['testId', 'disabledUntil'],
-        ['tests/a.spec.ts > test', 'not-a-date'],
+        ['tests/a.spec.ts > bad', 'not-a-date'],
+        ['tests/a.spec.ts > bad2', '2026-4-1'],
+        ['tests/a.spec.ts > good', '2999-01-01'],
       ]),
     );
     const client = new SheetsClientCtor(inlineConfig);
-    await expect(client.fetchAll()).rejects.toThrow('must be in YYYY-MM-DD format');
-  });
-
-  it('throws for a non-padded date like "2026-4-1" (Safari-incompatible format)', async () => {
-    mockValuesGet.mockResolvedValue(
-      makeRows([
-        ['testId', 'disabledUntil'],
-        ['tests/a.spec.ts > test', '2026-4-1'],
-      ]),
-    );
-    const client = new SheetsClientCtor(inlineConfig);
-    await expect(client.fetchAll()).rejects.toThrow('must be in YYYY-MM-DD format');
+    const { entries } = await client.fetchAll();
+    const byId = Object.fromEntries(entries.map((e) => [e.testId, e.disabledUntil]));
+    expect(byId['tests/a.spec.ts > bad']).toBeNull();
+    expect(byId['tests/a.spec.ts > bad2']).toBeNull();
+    expect(byId['tests/a.spec.ts > good']).toEqual(new Date(Date.UTC(2999, 0, 2)));
+    expect(warnSpy).toHaveBeenCalledTimes(2);
+    expect(warnSpy.mock.calls[0][0]).toContain('Row 2 in "Sheet1"');
+    expect(warnSpy.mock.calls[0][0]).toContain('YYYY-MM-DD');
+    warnSpy.mockRestore();
   });
 
   it('parses a valid YYYY-MM-DD date as next-day midnight UTC for consistent timezone handling', async () => {
