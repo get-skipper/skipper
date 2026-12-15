@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-15
+
+### Fixed
+
+- **core**: a malformed `disabledUntil` cell no longer makes the whole fetch fail (which disabled quarantine for the entire suite). The row is skipped with an always-printed warning naming row and sheet; valid rows still apply (#10).
+- **core**: `.skipper-cache.json` is now keyed by spreadsheet, sheet and reference sheets; a cache for another configuration, or an old file without a key, is ignored (#11).
+- **core**: `sync` re-reads the sheet right before writing and recomputes row indexes and ids to append, so a concurrent change no longer deletes the wrong row or duplicates one (#14). Run sync from a single job.
+
 ## [1.4.0] - 2026-11-09
 
 ### Added
@@ -66,7 +74,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SKIPPER_DEBUG` env var for verbose logging.
 - CI workflow for automated publishing to npm.
 
-[Unreleased]: https://github.com/get-skipper/skipper/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/get-skipper/skipper/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/get-skipper/skipper/compare/v1.4.0...v1.4.1
+[1.4.0]: https://github.com/get-skipper/skipper/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/get-skipper/skipper/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/get-skipper/skipper/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/get-skipper/skipper/compare/v1.0.1...v1.1.0
