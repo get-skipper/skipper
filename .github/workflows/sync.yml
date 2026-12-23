@@ -15,13 +15,13 @@ jobs:
     env:
       SKIPPER_SPREADSHEET_ID: ${{ secrets.SKIPPER_SPREADSHEET_ID }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v3
+      - uses: pnpm/action-setup@v6
         with:
           version: 9
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 20
           cache: pnpm
@@ -34,7 +34,7 @@ jobs:
 
       - name: Authenticate to Google Cloud (read-only token)
         id: auth_ro
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: projects/359008992032/locations/global/workloadIdentityPools/github/providers/github-actions
           service_account: skipper-bot@skipper-490217.iam.gserviceaccount.com
@@ -51,7 +51,7 @@ jobs:
 
       - name: Authenticate to Google Cloud (read/write token)
         id: auth_rw
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: projects/359008992032/locations/global/workloadIdentityPools/github/providers/github-actions
           service_account: skipper-bot@skipper-490217.iam.gserviceaccount.com
