@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Refreshed `pnpm-lock.yaml` to patch the open Dependabot advisories in development
+  and transitive dependencies. Published dependency ranges are unchanged.
+
 ## [1.6.0] - 2026-12-15
 
 ### Added
