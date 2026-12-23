@@ -1,6 +1,6 @@
 {
   "name": "@get-skipper/vitest",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Skipper plugin for Vitest — enable/disable tests from a Google Spreadsheet",
   "keywords": [
     "skipper",

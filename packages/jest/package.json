@@ -1,6 +1,6 @@
 {
   "name": "@get-skipper/jest",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Skipper plugin for Jest — enable/disable tests from a Google Spreadsheet",
   "keywords": [
     "skipper",

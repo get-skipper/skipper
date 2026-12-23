@@ -1,6 +1,6 @@
 {
   "name": "@get-skipper/mocha",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Skipper plugin for Mocha — enable/disable tests from a Google Spreadsheet",
   "keywords": [
     "skipper",
