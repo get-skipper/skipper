@@ -17,18 +17,18 @@
   },
   "devDependencies": {
     "@types/jest": "^30.0.0",
-    "@typescript-eslint/eslint-plugin": "^7.0.0",
-    "@typescript-eslint/parser": "^7.0.0",
-    "dotenv": "^17.3.1",
-    "eslint": "^8.57.0",
-    "eslint-config-prettier": "^9.1.0",
-    "google-auth-library": "^9.15.1",
-    "googleapis": "^140.0.1",
-    "jest": "^30.3.0",
-    "prettier": "^3.2.0",
-    "ts-jest": "^29.4.6",
-    "tsup": "^8.0.0",
-    "typescript": "^5.4.0"
+    "@typescript-eslint/eslint-plugin": "^8.76.0",
+    "@typescript-eslint/parser": "^8.76.0",
+    "dotenv": "^18.0.10",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "google-auth-library": "^11.4.1",
+    "googleapis": "^191.0.0",
+    "jest": "^30.5.2",
+    "prettier": "^3.10.3",
+    "ts-jest": "^29.4.15",
+    "tsup": "^9.0.0",
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": ">=18"
