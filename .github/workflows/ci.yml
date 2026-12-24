@@ -7,6 +7,9 @@ jobs:
   ci:
     name: Lint, Typecheck, Build & Test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v7
 
@@ -36,3 +39,14 @@ jobs:
 
       - name: Test
         run: pnpm test
+
+      - name: Comment disabled tests on the PR
+        uses: get-skipper/action@v1
+        # forks and Dependabot get no secrets
+        if: >-
+          always() && github.actor != 'dependabot[bot]' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          spreadsheet-id: ${{ secrets.SKIPPER_SPREADSHEET_ID }}
+          credentials: ${{ secrets.GOOGLE_CREDS_B64 }}
+          sheet-name: skipper
