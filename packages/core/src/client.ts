@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import { normalizeTestId } from './cache';
 import { warn } from './logger';
+import { retryConfig } from './retry';
 import type { SkipperConfig, TestEntry, ServiceAccountCredentials } from './types';
 
 // googleapis and google-auth-library are imported dynamically inside fetchAll() so that
@@ -162,7 +163,7 @@ export class SheetsClient {
         ],
       });
     }
-    const sheets = google.sheets({ version: 'v4', auth });
+    const sheets = google.sheets({ version: 'v4', auth, retryConfig });
 
     const spreadsheetId = this.config.spreadsheetId;
     const meta = await sheets.spreadsheets.get({ spreadsheetId });
