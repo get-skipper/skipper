@@ -56,36 +56,36 @@
   "sync": [
     {
       "name": "new ids are appended and nothing is deleted by default",
-      "primary": ["a > t", "gone > t"],
+      "primary": ["f > a", "f > gone"],
       "reference": [],
-      "discovered": ["a > t", "new > t"],
+      "discovered": ["f > a", "f > new"],
       "allowDelete": false,
       "deletedRows": [],
-      "appended": ["new > t"]
+      "appended": ["f > new"]
     },
     {
       "name": "orphans are deleted bottom-up by their sheet row index",
-      "primary": ["gone > 1", "a > t", "", "gone > 2", "b > t"],
+      "primary": ["f > gone 1", "f > a", "", "f > gone 2", "f > b"],
       "reference": [],
-      "discovered": ["a > t", "b > t"],
+      "discovered": ["f > a", "f > b"],
       "allowDelete": true,
       "deletedRows": [4, 1],
       "appended": []
     },
     {
       "name": "ids are matched normalized",
-      "primary": ["A  >  T"],
+      "primary": ["F  >  A"],
       "reference": [],
-      "discovered": ["a > t"],
+      "discovered": ["f > a"],
       "allowDelete": true,
       "deletedRows": [],
       "appended": []
     },
     {
       "name": "an id listed in a reference sheet is not appended",
-      "primary": ["a > t"],
-      "reference": ["shared > t"],
-      "discovered": ["a > t", "shared > t"],
+      "primary": ["f > a"],
+      "reference": ["f > shared"],
+      "discovered": ["f > a", "f > shared"],
       "allowDelete": true,
       "deletedRows": [],
       "appended": []
