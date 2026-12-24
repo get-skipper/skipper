@@ -1,0 +1,18 @@
+name: Release alerts
+
+on:
+  workflow_run:
+    workflows: [CI, Publish, Sync]
+    types: [completed]
+  push:
+    tags: ['v*']
+  release:
+    types: [published]
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  alert:
+    uses: get-skipper/skipper/.github/workflows/release-alert.yml@main
