@@ -5,14 +5,13 @@
  *
  *   SKIPPER_SPREADSHEET_ID=<id> node scripts/format-spreadsheet.js
  *
- * Optional: SKIPPER_SHEET_NAME (default: first tab), SKIPPER_CREDENTIALS_FILE or
- * GOOGLE_CREDS_B64 (default: ./service-account-skipper-bot.json). Needs Editor access.
+ * Optional: SKIPPER_SHEET_NAME (default: first tab), SKIPPER_ACCESS_TOKEN, SKIPPER_CREDENTIALS_FILE
+ * or GOOGLE_CREDS_B64 (default: ./service-account-skipper-bot.json). Needs Editor access.
  */
 
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
+const { sheetsClient } = require('./sheets-client');
 
 // NUMBER_BETWEEN on date serials: no relative-date types or locale-dependent separators.
 const RULES = [
@@ -99,24 +98,11 @@ async function formatSheet(sheets, spreadsheetId, sheetName) {
 }
 
 async function main() {
-  const { google } = require('googleapis');
   const spreadsheetId = process.env.SKIPPER_SPREADSHEET_ID;
   if (!spreadsheetId) throw new Error('Set SKIPPER_SPREADSHEET_ID.');
 
-  const b64 = process.env.GOOGLE_CREDS_B64;
-  const file =
-    process.env.SKIPPER_CREDENTIALS_FILE ??
-    path.resolve(__dirname, '..', 'service-account-skipper-bot.json');
-  const credentials = JSON.parse(
-    b64 ? Buffer.from(b64, 'base64').toString('utf8') : fs.readFileSync(file, 'utf8'),
-  );
-  const auth = new google.auth.GoogleAuth({
-    credentials,
-    scopes: ['https://www.googleapis.com/auth/spreadsheets'],
-  });
-
   await formatSheet(
-    google.sheets({ version: 'v4', auth }),
+    sheetsClient('https://www.googleapis.com/auth/spreadsheets'),
     spreadsheetId,
     process.env.SKIPPER_SHEET_NAME,
   );

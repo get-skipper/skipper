@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `scripts/notify-expiring.js`: Slack notice for quarantines about to end, grouped by owner (#22).
 - `scripts/format-spreadsheet.js`: date validation and expiry colours for the `disabledUntil` column (#23).
 
 ### Changed
