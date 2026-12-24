@@ -234,6 +234,19 @@ jobs:
         run: pnpm test
 ```
 
+### PR comment with disabled tests
+
+[`get-skipper/action`](https://github.com/get-skipper/action) runs [doctor](https://github.com/get-skipper/doctor), uploads `skipper-report.json` and keeps one pull request comment with the suppressed tests and those expiring this week. The job needs `pull-requests: write`; a Viewer service account is enough.
+
+```yaml
+      - uses: get-skipper/action@v1
+        # secrets are not available to pull requests from forks
+        if: always() && github.event.pull_request.head.repo.full_name == github.repository
+        with:
+          spreadsheet-id: ${{ secrets.SKIPPER_SPREADSHEET_ID }}
+          credentials: ${{ secrets.GOOGLE_CREDS_B64 }}
+```
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
