@@ -177,6 +177,35 @@ rows red and rows expiring within 7 days yellow. Set `SKIPPER_SHEET_NAME` for a 
 first. Running it again replaces its own rules. Dates stored as plain text are not coloured, and
 Sheets flags them until you type them again.
 
+### 7. Optional: Slack notice for expiring quarantines
+
+`scripts/notify-expiring.js` reads the sheet (a Viewer share is enough) and posts the quarantines
+ending in the next 7 days (`SKIPPER_NOTIFY_DAYS`) to a Slack incoming webhook, grouped by the
+optional `owner` column. It sends nothing when nothing expires, and only prints the message when
+`SLACK_WEBHOOK_URL` is unset. Schedule it from your repository:
+
+```yaml
+on:
+  schedule:
+    - cron: '0 8 * * 1'
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: get-skipper/skipper
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 9
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/notify-expiring.js
+        env:
+          SKIPPER_SPREADSHEET_ID: ${{ secrets.SKIPPER_SPREADSHEET_ID }}
+          GOOGLE_CREDS_B64: ${{ secrets.GOOGLE_CREDS_B64 }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+```
+
 ## Credential variables
 
 Every Skipper port and [`doctor`](https://github.com/get-skipper/doctor) use the same names. Some integrations read them on their own; where configuration is written in code, pass these variables to it.
