@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-24
+
 ### Fixed
 
 - An impossible `disabledUntil` date (such as `2026-02-29`) no longer rolls over to the following month: the row is reported as invalid and the test is not quarantined.
@@ -114,7 +116,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `SKIPPER_DEBUG` env var for verbose logging.
 - CI workflow for automated publishing to npm.
 
-[Unreleased]: https://github.com/get-skipper/skipper/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/get-skipper/skipper/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/get-skipper/skipper/compare/v1.6.1...v1.7.0
 [1.4.1]: https://github.com/get-skipper/skipper/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/get-skipper/skipper/compare/v1.3.0...v1.4.0
 [1.6.1]: https://github.com/get-skipper/skipper/compare/v1.6.0...v1.6.1

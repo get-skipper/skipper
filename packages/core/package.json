@@ -1,6 +1,6 @@
 {
   "name": "@get-skipper/core",
-  "version": "1.6.1",
+  "version": "1.7.0",
   "description": "Core Google Sheets client and resolver for Skipper test-gating plugins",
   "keywords": [
     "skipper",
