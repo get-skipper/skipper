@@ -5,6 +5,11 @@ on:
     branches:
       - main
 
+# One writer per sheet tab: overlapping pushes wait instead of racing.
+concurrency:
+  group: skipper-sheet-sync
+  cancel-in-progress: false
+
 jobs:
   sync:
     name: Test (read-only) + Sync Spreadsheet
