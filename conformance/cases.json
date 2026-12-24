@@ -58,10 +58,10 @@
       "name": "new ids are appended and nothing is deleted by default",
       "primary": ["f > a", "f > gone"],
       "reference": [],
-      "discovered": ["f > a", "f > new"],
+      "discovered": ["f > a", "f > New Test"],
       "allowDelete": false,
       "deletedRows": [],
-      "appended": ["f > new"]
+      "appended": ["f > New Test"]
     },
     {
       "name": "orphans are deleted bottom-up by their sheet row index",
