@@ -163,6 +163,20 @@ SKIPPER_MODE=sync SKIPPER_SPREADSHEET_ID=<your-spreadsheet-id> pnpm test
 
 All tests will be added to the spreadsheet with an empty `disabledUntil` (enabled by default). You can then set dates in the spreadsheet to disable specific tests.
 
+### 6. Optional: validate dates and highlight expiry
+
+From a clone of this repository:
+
+```bash
+pnpm install
+SKIPPER_SPREADSHEET_ID=<id> SKIPPER_CREDENTIALS_FILE=./service-account.json node scripts/format-spreadsheet.js
+```
+
+It rejects invalid dates typed into `disabledUntil`, shows them as `YYYY-MM-DD`, and colours expired
+rows red and rows expiring within 7 days yellow. Set `SKIPPER_SHEET_NAME` for a tab other than the
+first. Running it again replaces its own rules. Dates stored as plain text are not coloured, and
+Sheets flags them until you type them again.
+
 ## Credential variables
 
 Every Skipper port and [`doctor`](https://github.com/get-skipper/doctor) use the same names. Some integrations read them on their own; where configuration is written in code, pass these variables to it.
