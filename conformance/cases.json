@@ -1,0 +1,94 @@
+{
+  "normalize": [
+    { "input": "tests/auth.spec > login > works", "expected": "tests/auth.spec > login > works" },
+    { "input": "  Tests/Auth.Spec  >  Login > WORKS  ", "expected": "tests/auth.spec > login > works" },
+    { "input": "a\t>\nb  >   c", "expected": "a > b > c" },
+    { "input": "Ünit > É", "expected": "ünit > é" }
+  ],
+  "dates": [
+    { "cell": "2026-04-01", "expected": "2026-04-02T00:00:00Z" },
+    { "cell": " 2026-04-01 ", "expected": "2026-04-02T00:00:00Z" },
+    { "cell": "2026-12-31", "expected": "2027-01-01T00:00:00Z" },
+    { "cell": "2028-02-29", "expected": "2028-03-01T00:00:00Z" },
+    { "cell": "", "expected": null },
+    { "cell": "2026-02-29", "expected": null },
+    { "cell": "2026-13-01", "expected": null },
+    { "cell": "2026-4-1", "expected": null },
+    { "cell": "01/04/2026", "expected": null },
+    { "cell": "2026-04-01T00:00:00Z", "expected": null },
+    { "cell": "tomorrow", "expected": null }
+  ],
+  "merge": [
+    {
+      "name": "a later reference date wins",
+      "primary": [["a > t", "2030-01-01"]],
+      "references": [[["a > t", "2031-01-01"]]],
+      "expected": { "a > t": "2031-01-02T00:00:00Z" }
+    },
+    {
+      "name": "an earlier reference date is ignored",
+      "primary": [["a > t", "2031-01-01"]],
+      "references": [[["a > t", "2030-01-01"]]],
+      "expected": { "a > t": "2031-01-02T00:00:00Z" }
+    },
+    {
+      "name": "a date beats no date, in both directions",
+      "primary": [["a > t", ""], ["b > t", "2030-01-01"]],
+      "references": [[["a > t", "2030-01-01"], ["b > t", ""]]],
+      "expected": { "a > t": "2030-01-02T00:00:00Z", "b > t": "2030-01-02T00:00:00Z" }
+    },
+    {
+      "name": "ids are matched normalized and new reference ids are added",
+      "primary": [["A  >  T", "2030-01-01"]],
+      "references": [[["a > t", "2032-01-01"]], [["c > t", ""]]],
+      "expected": { "a > t": "2032-01-02T00:00:00Z", "c > t": null }
+    }
+  ],
+  "fallback": [
+    { "name": "a successful fetch", "cache": "none", "fetch": "ok", "failOpen": true, "source": "api", "enabled": false },
+    { "name": "a fresh cache covers an API error", "cache": "fresh", "fetch": "error", "failOpen": true, "source": "cache", "enabled": false },
+    { "name": "a fresh cache is used even when failing closed", "cache": "fresh", "fetch": "error", "failOpen": false, "source": "cache", "enabled": false },
+    { "name": "an expired cache fails open", "cache": "expired", "fetch": "error", "failOpen": true, "source": "fail-open", "enabled": true },
+    { "name": "another configuration's cache is ignored", "cache": "other-config", "fetch": "error", "failOpen": true, "source": "fail-open", "enabled": true },
+    { "name": "no cache fails open", "cache": "none", "fetch": "error", "failOpen": true, "source": "fail-open", "enabled": true },
+    { "name": "no cache fails closed when asked", "cache": "none", "fetch": "error", "failOpen": false, "source": "error" }
+  ],
+  "sync": [
+    {
+      "name": "new ids are appended and nothing is deleted by default",
+      "primary": ["a > t", "gone > t"],
+      "reference": [],
+      "discovered": ["a > t", "new > t"],
+      "allowDelete": false,
+      "deletedRows": [],
+      "appended": ["new > t"]
+    },
+    {
+      "name": "orphans are deleted bottom-up by their sheet row index",
+      "primary": ["gone > 1", "a > t", "", "gone > 2", "b > t"],
+      "reference": [],
+      "discovered": ["a > t", "b > t"],
+      "allowDelete": true,
+      "deletedRows": [4, 1],
+      "appended": []
+    },
+    {
+      "name": "ids are matched normalized",
+      "primary": ["A  >  T"],
+      "reference": [],
+      "discovered": ["a > t"],
+      "allowDelete": true,
+      "deletedRows": [],
+      "appended": []
+    },
+    {
+      "name": "an id listed in a reference sheet is not appended",
+      "primary": ["a > t"],
+      "reference": ["shared > t"],
+      "discovered": ["a > t", "shared > t"],
+      "allowDelete": true,
+      "deletedRows": [],
+      "appended": []
+    }
+  ]
+}
