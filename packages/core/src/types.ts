@@ -45,9 +45,25 @@ export interface SkipperConfig {
 
   /** Header name of the disabledUntil date column. Defaults to "disabledUntil". */
   disabledUntilColumn?: string;
+
+  /** Header name of the optional owner column. Defaults to "owner". */
+  ownerColumn?: string;
+
+  /** Header name of the optional issue (URL) column. Defaults to "issue". */
+  issueColumn?: string;
+
+  /** Header name of the optional reason column. Defaults to "reason". */
+  reasonColumn?: string;
 }
 
-export interface TestEntry {
+/** Optional spreadsheet columns that describe a quarantine. */
+export interface TestMetadata {
+  owner?: string;
+  issue?: string;
+  reason?: string;
+}
+
+export interface TestEntry extends TestMetadata {
   testId: string;
   /** null = no date set = test is enabled */
   disabledUntil: Date | null;

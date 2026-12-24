@@ -229,6 +229,27 @@ Every Skipper port and [`doctor`](https://github.com/get-skipper/doctor) use the
 | `SKIPPER_ACCESS_TOKEN` | — | A pre-issued OAuth access token (e.g. from Workload Identity Federation). When set, it replaces the service-account `credentials` |
 | `SKIPPER_DEBUG` | — | Set to any truthy value to enable verbose logging (cache / fail-open fallback warnings are printed regardless) |
 
+## Quarantine report
+
+Every run writes `skipper-report.json` and a Markdown summary (the GitHub step summary when available):
+
+| Field | Meaning |
+|---|---|
+| `source` | `api`, `cache` or `fail-open`; the summary marks the last two with ⚠️ |
+| `suppressedCount`, `quarantineDebtDays` | Disabled tests and the days left on them |
+| `tests` | Disabled tests as `{testId, disabledUntil, owner?, issue?, reason?}` |
+| `expiringThisWeek` | Disabled tests that come back within 7 days |
+| `reEnabledThisRun` | Every test whose date has passed |
+| `expiredToday` | Tests that run again from today |
+| `stale` | Dates expired more than `SKIPPER_STALE_DAYS` days ago; empty when unset |
+| `generatedAt` | ISO 8601 timestamp |
+
+`owner`, `issue` (a URL) and `reason` are optional spreadsheet columns; rename them with
+`ownerColumn`, `issueColumn` and `reasonColumn`.
+
+`SKIPPER_MAX_QUARANTINE_DAYS` warns when a date is further away than that many days. Add
+`SKIPPER_MAX_QUARANTINE_FAIL=true` to fail the run instead. Both are off by default.
+
 ## Modes
 
 ### read-only (default)

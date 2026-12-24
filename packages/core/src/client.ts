@@ -84,6 +84,9 @@ export class SheetsClient {
     const testIdIdx = header.indexOf(testIdCol);
     const disabledUntilIdx = header.indexOf(disabledUntilCol);
     const notesIdx = header.indexOf('notes');
+    const optional = (['owner', 'issue', 'reason'] as const).map(
+      (field) => [field, header.indexOf(this.config[`${field}Column`] ?? field)] as const,
+    );
 
     if (testIdIdx === -1) {
       throw new Error(
@@ -119,7 +122,12 @@ export class SheetsClient {
       }
 
       const notes = notesIdx !== -1 && row[notesIdx] ? String(row[notesIdx]) : undefined;
-      entries.push({ testId, disabledUntil, notes });
+      const entry: TestEntry = { testId, disabledUntil, notes };
+      for (const [field, idx] of optional) {
+        const value = idx !== -1 && row[idx] ? String(row[idx]).trim() : '';
+        if (value) entry[field] = value;
+      }
+      entries.push(entry);
     }
 
     return { sheetName, sheetId, rawRows, header, entries };
