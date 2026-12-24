@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **core**: the report shows where the skip list came from (`source`) (#18).
+- **core**: optional `owner`, `issue` and `reason` columns, listed per test in the report (#19).
+- **core**: `expiredToday` and `stale` (`SKIPPER_STALE_DAYS`) in the report, and `SKIPPER_MAX_QUARANTINE_DAYS` / `SKIPPER_MAX_QUARANTINE_FAIL` (#20).
 - `scripts/notify-expiring.js`: Slack notice for quarantines about to end, grouped by owner (#22).
 - `scripts/format-spreadsheet.js`: date validation and expiry colours for the `disabledUntil` column (#23).
 

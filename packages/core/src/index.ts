@@ -12,4 +12,5 @@ export type {
   SkipperLoadSource,
   ServiceAccountCredentials,
   TestEntry,
+  TestMetadata,
 } from './types';

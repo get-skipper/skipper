@@ -2,7 +2,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { SheetsClient } from './client';
 import { normalizeTestId } from './cache';
-import type { SkipperConfig, SkipperLoadSource, SkipperMode } from './types';
+import { setLoadInfo } from './load-info';
+import { checkMaxQuarantine } from './policy';
+import type { SkipperConfig, SkipperLoadSource, SkipperMode, TestMetadata } from './types';
 
 const DISK_CACHE_FILE = path.join(process.cwd(), '.skipper-cache.json');
 
@@ -11,6 +13,7 @@ interface DiskCacheData {
   key?: string;
   timestamp: number;
   entries: Record<string, string | null>;
+  details?: Record<string, TestMetadata>;
 }
 
 function cacheKey(config: SkipperConfig): string {
@@ -21,21 +24,21 @@ function cacheKey(config: SkipperConfig): string {
   ]);
 }
 
-function readDiskCache(ttlSeconds: number, key: string): Record<string, string | null> | null {
+function readDiskCache(ttlSeconds: number, key: string): DiskCacheData | null {
   try {
     const raw = fs.readFileSync(DISK_CACHE_FILE, 'utf8');
     const data = JSON.parse(raw) as DiskCacheData;
     // Files without a key (older versions) or with another key are a miss.
-    if (data.key === key && (Date.now() - data.timestamp) / 1000 <= ttlSeconds) return data.entries;
+    if (data.key === key && (Date.now() - data.timestamp) / 1000 <= ttlSeconds) return data;
   } catch {
     // file missing or invalid — no cache available
   }
   return null;
 }
 
-function writeDiskCache(entries: Record<string, string | null>, key: string): void {
+function writeDiskCache(data: Omit<DiskCacheData, 'timestamp'>): void {
   try {
-    fs.writeFileSync(DISK_CACHE_FILE, JSON.stringify({ key, timestamp: Date.now(), entries }));
+    fs.writeFileSync(DISK_CACHE_FILE, JSON.stringify({ ...data, timestamp: Date.now() }));
   } catch {
     // non-fatal — cache write failure is ignored
   }
@@ -85,6 +88,7 @@ export class SkipperResolver {
     const failOpen = process.env.SKIPPER_FAIL_OPEN !== 'false';
 
     let entries: Record<string, string | null>;
+    let details: Record<string, TestMetadata> = {};
     try {
       const result = await this.client.fetchAll();
       entries = Object.fromEntries(
@@ -93,7 +97,15 @@ export class SkipperResolver {
           e.disabledUntil ? e.disabledUntil.toISOString() : null,
         ]),
       );
-      writeDiskCache(entries, cacheKey(this.config));
+      details = Object.fromEntries(
+        result.entries
+          .filter((e) => e.owner || e.issue || e.reason)
+          .map(({ testId, owner, issue, reason }) => [
+            normalizeTestId(testId),
+            { owner, issue, reason },
+          ]),
+      );
+      writeDiskCache({ key: cacheKey(this.config), entries, details });
       this.source = 'api';
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
@@ -102,7 +114,8 @@ export class SkipperResolver {
         console.warn(
           `[skipper] Could not load the spreadsheet (${reason}) — using cached skip list (SKIPPER_CACHE_TTL).`,
         );
-        entries = cached;
+        entries = cached.entries;
+        details = cached.details ?? {};
         this.source = 'cache';
       } else if (failOpen) {
         console.warn(
@@ -112,12 +125,16 @@ export class SkipperResolver {
         this.allEnabled = true;
         this.initialized = true;
         this.source = 'fail-open';
+        setLoadInfo({ source: this.source, details: {} });
         return this.source;
       } else {
         throw err;
       }
     }
 
+    // Outside the try: a policy failure must not turn into a cache or fail-open fallback.
+    checkMaxQuarantine(entries);
+    setLoadInfo({ source: this.source, details });
     this.cache = new Map(Object.entries(entries));
     this.initialized = true;
     return this.source;
