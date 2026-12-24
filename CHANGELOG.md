@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **core**: Sheets reads are retried up to 3 times on 429, 500, 502, 503 and 504, honouring `Retry-After` and adding jitter; each retry is logged with `SKIPPER_DEBUG`. Writes are never retried (#13).
+
 ## [1.6.1] - 2026-12-23
 
 ### Security
