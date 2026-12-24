@@ -105,7 +105,9 @@ export class SheetsClient {
       if (disabledUntilIdx !== -1 && row[disabledUntilIdx]) {
         const raw = String(row[disabledUntilIdx]).trim();
         if (raw) {
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+          // The round trip rejects impossible dates, which Date would roll over (02-29 → 03-01).
+          const parsed = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(`${raw}T00:00:00Z`) : null;
+          if (!parsed || Number.isNaN(parsed.getTime()) || !parsed.toISOString().startsWith(raw)) {
             // Always printed (not gated by SKIPPER_DEBUG): a skipped row changes which tests run.
             console.warn(
               `[skipper] Row ${i + 1} in "${sheetName}": date "${raw}" in "${disabledUntilCol}" must be in YYYY-MM-DD format ` +

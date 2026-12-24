@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- An impossible `disabledUntil` date (such as `2026-02-29`) no longer rolls over to the following month: the row is reported as invalid and the test is not quarantined.
+
 ### Added
 
 - **core**: the report shows where the skip list came from (`source`) (#18).
