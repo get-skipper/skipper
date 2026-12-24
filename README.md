@@ -163,6 +163,18 @@ SKIPPER_MODE=sync SKIPPER_SPREADSHEET_ID=<your-spreadsheet-id> pnpm test
 
 All tests will be added to the spreadsheet with an empty `disabledUntil` (enabled by default). You can then set dates in the spreadsheet to disable specific tests.
 
+## Credential variables
+
+Every Skipper port and [`doctor`](https://github.com/get-skipper/doctor) use the same names. Some integrations read them on their own; where configuration is written in code, pass these variables to it.
+
+| Variable | Value |
+|---|---|
+| `SKIPPER_SPREADSHEET_ID` | Spreadsheet ID |
+| `SKIPPER_CREDENTIALS_FILE` | Path to the service-account JSON file (local development) |
+| `GOOGLE_CREDS_B64` | Base64-encoded service-account JSON (CI secrets) |
+| `SKIPPER_ACCESS_TOKEN` | Pre-issued OAuth access token; replaces the service-account key |
+| `SKIPPER_SHEET_NAME` | Sheet tab name |
+
 ## Environment Variables
 
 | Variable | Default | Description |
