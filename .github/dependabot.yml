@@ -4,6 +4,16 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    ignore:
+      # Majors that need a migration or raise the Node version consumers need.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "googleapis"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "google-auth-library"
+        update-types: ["version-update:semver-major"]
     groups:
       npm:
         patterns:
